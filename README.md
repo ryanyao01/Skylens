@@ -12,7 +12,14 @@ what it can handle**, and **if it is overloaded, which airports get hit next**.
 > Your flight usually isn't delayed by weather where you are. It's delayed by
 > weather somewhere your plane was three hours ago.
 
-Open the dashboard at `http://localhost:8080/` once it's running.
+```markdown
+## Origin and team
+
+Started in May 2026, after the IBM × UNSA Hackathon, and built over the summer and fall alongside my courses.
+
+- **Ryan Yao:** backend, data pipeline, models, warehouse, tests and CI
+- **[Rafael Hernandez]:** React Native (Expo) mobile app in `frontend/`
+```
 
 ---
 
