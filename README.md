@@ -19,7 +19,7 @@ Started in May 2026, after the IBM × UNSA Hackathon, and built over the summer 
 
 - **Ryan Yao:** backend, data pipeline, models, warehouse, tests and CI
 - **Rafael Hernandez:** React Native (Expo) mobile app in `frontend/`
-```
+
 
 ---
 
