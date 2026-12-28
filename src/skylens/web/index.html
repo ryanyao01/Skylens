@@ -249,7 +249,9 @@
         <span class="code"><span class="swatch" style="background:${scoreColor(a.score, "ok")}"></span>${esc(code)}</span>
         <span class="muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.name)}</span>
         <span class="num">${fmt(a.score)}</span>
-        <span class="num trend-${esc(a.demand_trend)}" title="next hour: ${esc(a.demand_trend)}">${trendGlyph[a.demand_trend] || "·"} ${fmt(a.projected_score, 0)}</span>
+        ${a.forecast_source === "model"
+          ? `<span class="num trend-${esc(a.demand_trend)}" title="next hour: ${esc(a.demand_trend)}">${trendGlyph[a.demand_trend] || "·"} ${fmt(a.projected_score, 0)}</span>`
+          : '<span class="num trend-unknown" title="no forecast: no trained model for this airport">—</span>'}
       </div>`).join("");
     for (const el of $("top").querySelectorAll(".row")) {
       el.onclick = () => select(el.dataset.code);
@@ -283,7 +285,17 @@
     if (!a) return;
     if (markers[code]) map.panTo(markers[code].getLatLng());
     const f = a.forecast_next_hour || {};
-    const band = f.p10 !== null && f.p10 !== undefined ? `${fmt(f.p10, 2)} – ${fmt(f.p90, 2)}` : "no model";
+    // Airports without a trained model carry a fixed hand-set number, not a
+    // forecast. The modelled values come from a sample of US flights, so they
+    // are an index, not real arrival counts.
+    const forecast = a.forecast_source === "model" ? `
+        <dt>Projected score, next hour</dt><dd class="trend-${esc(a.demand_trend)}">${trendGlyph[a.demand_trend] || ""} ${fmt(a.projected_score)}</dd>
+        <dt>Demand index, next hour (p50)</dt><dd>${fmt(f.p50, 2)}</dd>
+        <dt>Index range (p10–p90)</dt><dd>${fmt(f.p10, 2)} – ${fmt(f.p90, 2)}</dd>` : `
+        <dt>Next-hour forecast</dt><dd>No forecast</dd>`;
+    const note = a.forecast_source === "model"
+      ? "The demand index comes from a sample of US flights. It is not a count of real arrivals."
+      : "There is no trained model for this airport.";
     const panel = $("detail");
     panel.hidden = false;
     panel.innerHTML = `
@@ -291,13 +303,11 @@
       <div class="tiny">local time ${esc((a.local_time || "").slice(11, 16))} · ${a.live_data_status === "ok" ? "live data ok" : esc(a.live_data_message)}</div>
       <dl class="kv">
         <dt>Congestion score</dt><dd>${a.live_data_status === "ok" ? fmt(a.score) : "—"}</dd>
-        <dt>Projected next hour</dt><dd class="trend-${esc(a.demand_trend)}">${trendGlyph[a.demand_trend] || ""} ${fmt(a.projected_score)}</dd>
         <dt>Aircraft in box / peak</dt><dd>${a.live_flights} / ${a.live_peak_count}</dd>
         <dt>Weather capacity</dt><dd>${Math.round(a.weather_penalty * 100)}%</dd>
-        <dt>Arrivals next hour (p50)</dt><dd>${fmt(f.p50, 2)} /15 min</dd>
-        <dt>Uncertainty band (p10–p90)</dt><dd>${band}</dd>
-        <dt>Forecast source</dt><dd>${esc(a.forecast_source)}</dd>
+        ${forecast}
       </dl>
+      <p class="tiny">${note}</p>
       <h2 style="margin-top:14px">Last 24 hours</h2>
       <div id="spark" class="tiny">Loading history…</div>`;
     try {

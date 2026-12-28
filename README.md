@@ -98,7 +98,9 @@ band, and interactions between hour, day and airport.
    airports with hand-set density peaks gives **k ≈ 21.96**, replacing a hardcoded constant
    that 33 of 58 airports used to fall back to.
 2. **Demand forecast (live).** Every refresh predicts the next hour at
-   q10/q50/q90: `forecast_next_hour`, `demand_trend` and `projected_score`.
+   q10/q50/q90: `forecast_next_hour`, `demand_trend` and `projected_score`. The 15
+   airports without a trained model have no real forecast: the API returns a fixed
+   hand-set value for them, and the dashboard shows "No forecast".
 
 **Training/serving skew, found and fixed.** The models were trained on BTS
 `CRS_ARR_TIME`, which is *local* time, but the service fed them UTC — so at 3am in
@@ -295,6 +297,10 @@ python -m skylens.pipeline.generate_airport_profile
 - **Bounding boxes overlap.** The LGA box lies entirely inside JFK's, and EWR,
   MDW and DCA overlap their neighbours by a third or more, so nearby airports
   count each other's aircraft.
+- **Arrival predictions are not real counts.** The models were trained on a sample of
+  US flights (about 88 Atlanta arrivals a day in 2022, far below its real traffic),
+  and time slots with no sampled arrivals are missing. Read them as an index of
+  whether demand is rising or falling. The congestion score uses live aircraft counts.
 - **Coarse capacity estimates.** 24 of 43 trained airports have `peak_capacity`
   pinned at an upstream floor of 2.00 arrivals/slot, so their calibrated peaks
   cluster.
