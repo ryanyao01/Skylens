@@ -4,13 +4,14 @@
 
 Real-time airport congestion scoring and delay-cascade forecasting for 58 airports
 worldwide — with a warehouse that records every run, data-quality checks on every
-refresh, and a backtest that measures whether the cascade model predicts anything.
+refresh, and a backtest built to measure whether the cascade model predicts anything
+(no real-data result yet).
 
 SkyLens answers two questions: **how busy is this airport right now, relative to
 what it can handle**, and **if it is overloaded, which airports get hit next**.
 
-> Your flight usually isn't delayed by weather where you are. It's delayed by
-> weather somewhere your plane was three hours ago.
+> Your flight can be delayed under clear skies, because of trouble somewhere your
+> plane was hours earlier.
 
 
 ## Origin and team
@@ -19,6 +20,8 @@ Started in May 2026, after the IBM × UNSA Hackathon, and built over the summer 
 
 - **Ryan Yao:** backend, data pipeline, models, warehouse, tests and CI
 - **Rafael Hernandez:** React Native (Expo) mobile app in `frontend/`
+
+Claude Code was used for the backend restructuring, warehouse, tests and Docker setup.
 
 
 ---
@@ -63,9 +66,10 @@ score = live_aircraft / (peak_density × weather_penalty) × 100      capped at 
 - **`weather_penalty`** — 0.5 to 1.0 from wind, gusts, precipitation and
   visibility. Bad weather shrinks capacity, so the same traffic scores higher.
 
-A score of **65 or more** triggers the cascade simulation: a learned route graph
-is walked breadth-first for 6 hours with 0.6 decay per hop, estimating which
-airports feel the delay next.
+A score of **65 or more** triggers the cascade simulation: a graph of
+route frequencies (each origin's share of flights to each destination, not learned
+from delays) is walked breadth-first for 6 hours. The 0.6 decay per hop is an
+assumption, so the output is a simulation, not a validated forecast.
 
 ---
 
@@ -81,7 +85,9 @@ slot mean, airport)`, trained on 43 US airports.
 | XGBoost, no airport encoding | 0.4598 |
 | XGBoost, with airport encoding | **0.4581** |
 
-A **1.9% improvement over the naive baseline** — real but modest. Where the model
+A **1.9% improvement over the naive baseline** — real but modest. These figures are
+for a standard XGBoost regressor trained on 2019 and 2022 and tested on 2023; the
+live quantile models use the same features and split. Where the model
 earns its place is what an average cannot do: a 10th–90th percentile uncertainty
 band, and interactions between hour, day and airport.
 
@@ -89,7 +95,7 @@ band, and interactions between hour, day and airport.
 
 1. **Peak calibration (offline).** The models predict arrivals; OpenSky reports
    density — different units. Fitting `density ≈ k × model_peak_capacity` on 10
-   airports with both measured gives **k ≈ 21.96**, replacing a hardcoded constant
+   airports with hand-set density peaks gives **k ≈ 21.96**, replacing a hardcoded constant
    that 33 of 58 airports used to fall back to.
 2. **Demand forecast (live).** Every refresh predicts the next hour at
    q10/q50/q90: `forecast_next_hour`, `demand_trend` and `projected_score`.
@@ -302,3 +308,7 @@ python -m skylens.pipeline.generate_airport_profile
 
 FastAPI · APScheduler · DuckDB · XGBoost · NumPy · Leaflet · Docker · GitHub
 Actions · React Native (Expo) · OpenSky Network · Open-Meteo
+
+## License
+
+[MIT](LICENSE)
