@@ -162,7 +162,7 @@ prove the code is right; these prove the data is.
 | `aircraft_volume_plausible` | warning | HTTP 200 with a near-empty sky |
 | `aircraft_volume_stable` | warning | run-over-run swings over 50% |
 | `api_quota_headroom` | warning | fewer than 400 OpenSky credits left |
-| `forecast_quantiles_ordered` | warning | p10 > p50 or p50 > p90 |
+| `forecast_quantiles_ordered` | warning | the models predicting p10 > p50 or p50 > p90 (sorted before serving) |
 
 If the upstream request fails, the API **keeps serving the last good scores**
 rather than an all-zero map, and `/health` reports the degradation.

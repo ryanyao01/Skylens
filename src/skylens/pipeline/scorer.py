@@ -134,6 +134,18 @@ def _predict(models: dict, quantile: str, *args) -> float:
     return float(max(models[quantile].predict(_features(*args))[0], 0.0))
 
 
+def _order_quantiles(p10: float, p50: float, p90: float) -> tuple[dict, bool]:
+    """Sort the three quantiles; also report whether they arrived out of order.
+
+    q10, q50 and q90 are separate models, so nothing forces p10 <= p50 <= p90.
+    Sorting is the standard repair for this "quantile crossing". The flag keeps
+    the original problem visible to the data-quality check.
+    """
+    raw = [p10, p50, p90]
+    ordered = sorted(raw)
+    return dict(zip(("p10", "p50", "p90"), ordered, strict=True)), ordered != raw
+
+
 def _next_hour_slot(dow: int, hour: int) -> tuple[int, int]:
     """Advance one hour, rolling the day-of-week over at midnight."""
     if hour < 23:
@@ -192,11 +204,10 @@ def compute_scores(
                 _predict(models, "q50", hour, block, dow, month, hist_mean, airport_enc),
                 0.5,
             )
-            forecast = {
-                "p10": round(_predict(models, "q10", next_hour, 0, next_dow, month, next_hist_mean, airport_enc), 2),
-                "p50": round(_predict(models, "q50", next_hour, 0, next_dow, month, next_hist_mean, airport_enc), 2),
-                "p90": round(_predict(models, "q90", next_hour, 0, next_dow, month, next_hist_mean, airport_enc), 2),
-            }
+            forecast, quantiles_crossed = _order_quantiles(*(
+                round(_predict(models, q, next_hour, 0, next_dow, month, next_hist_mean, airport_enc), 2)
+                for q in QUANTILES
+            ))
             forecast_source = "model"
         else:
             # No trained model for this airport: fall back to the historical
@@ -207,6 +218,7 @@ def compute_scores(
                 "p50": round(max(next_hist_mean, 0.0), 2),
                 "p90": None,
             }
+            quantiles_crossed = False
             forecast_source = "historical"
 
         w = weather.get(airport, {})
@@ -246,6 +258,7 @@ def compute_scores(
             "projected_score": float(projected_score),
             "expected_arrivals": float(round(pred_q50, 2)),
             "forecast_next_hour": forecast,
+            "forecast_quantiles_crossed": quantiles_crossed,
             "demand_trend": demand_trend,
             "forecast_source": forecast_source,
             "live_flights": int(live_count),

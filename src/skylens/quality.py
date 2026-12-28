@@ -135,6 +135,8 @@ def run_checks(
         "every score is a number between 0 and 100",
     ))
 
+    # The scorer sorts crossed quantiles before serving them and sets a flag, so
+    # check the flag as well as the values.
     disordered = []
     for code, d in scores.items():
         f = d.get("forecast_next_hour") or {}
@@ -142,13 +144,16 @@ def run_checks(
         if (
             d.get("forecast_source") == "model"
             and None not in quantiles
-            and not quantiles[0] <= quantiles[1] <= quantiles[2]
+            and (
+                d.get("forecast_quantiles_crossed", False)
+                or not quantiles[0] <= quantiles[1] <= quantiles[2]
+            )
         ):
             disordered.append(code)
     results.append(_result(
         "forecast_quantiles_ordered", WARNING, not disordered,
         f"{len(disordered)} disordered" + (f": {', '.join(sorted(disordered)[:5])}" if disordered else ""),
-        "p10 <= p50 <= p90 for every modelled airport",
+        "models predict p10 <= p50 <= p90 for every modelled airport",
     ))
 
     # --- consistency with the previous run -------------------------------

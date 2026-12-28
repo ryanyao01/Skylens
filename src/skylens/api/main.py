@@ -182,6 +182,9 @@ async def lifespan(_app: FastAPI):
         seconds=settings.refresh_interval_seconds,
         max_instances=1,
         coalesce=True,
+        # Run late rather than skip: APScheduler drops a run that is more than
+        # one second late by default, which loses data when the host wakes up.
+        misfire_grace_time=None,
         next_run_time=datetime.now(UTC),
     )
     scheduler.start()

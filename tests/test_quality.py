@@ -14,7 +14,10 @@ from skylens import quality
 def good_scores(models, flight_counts, weather, peak_observations):
     from skylens.pipeline.scorer import compute_scores
 
-    return compute_scores(models, flight_counts, weather, peak_observations)
+    # Fixed time: at some hours the real models do cross, which would fail the
+    # healthy-run test depending on when it was run.
+    now = datetime(2026, 1, 7, 18, 0, tzinfo=UTC)
+    return compute_scores(models, flight_counts, weather, peak_observations, now=now)
 
 
 def _check(results, name):
@@ -106,3 +109,13 @@ def test_disordered_quantiles_are_flagged(flight_counts, weather, good_scores):
     modelled = next(c for c, d in good_scores.items() if d["forecast_source"] == "model")
     good_scores[modelled]["forecast_next_hour"] = {"p10": 3.0, "p50": 2.0, "p90": 1.0}
     assert not _check(_run(flight_counts, weather, good_scores), "forecast_quantiles_ordered")["passed"]
+
+
+def test_crossed_quantiles_are_still_flagged_after_sorting(flight_counts, weather, good_scores):
+    good_scores["DEN"]["forecast_next_hour"] = {"p10": 0.89, "p50": 1.0, "p90": 2.62}
+    good_scores["DEN"]["forecast_quantiles_crossed"] = True
+    results = _run(flight_counts, weather, good_scores)
+    check = _check(results, "forecast_quantiles_ordered")
+    assert not check["passed"]
+    assert "DEN" in check["observed"]
+    assert quality.summarize(results) == "warn"

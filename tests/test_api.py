@@ -53,6 +53,13 @@ def test_health_reports_ok_once_scores_are_cached(client):
     assert body["warehouse"] == {"enabled": True, "available": True, "runs_recorded": 1}
 
 
+def test_a_late_refresh_still_runs(client):
+    """After the host sleeps, the overdue refresh must run instead of being skipped."""
+    job = main.scheduler.get_jobs()[0]
+    assert job.misfire_grace_time is None
+    assert job.coalesce is True
+
+
 def test_scores_endpoint_returns_every_airport(client):
     assert len(client.get("/airports/scores").json()) == 58
 

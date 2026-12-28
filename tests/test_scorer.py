@@ -9,6 +9,7 @@ import pytest
 from skylens.pipeline.opensky import extract_count
 from skylens.pipeline.scorer import (
     _next_hour_slot,
+    _order_quantiles,
     _trend,
     compute_scores,
     get_hist_mean,
@@ -98,6 +99,26 @@ def test_trained_airports_forecast_from_the_model(models, flight_counts, weather
         f = d["forecast_next_hour"]
         assert f["p10"] is not None and f["p90"] is not None
         assert f["p10"] <= f["p50"] <= f["p90"], "quantiles must be ordered"
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected", "crossed"),
+    [((0.5, 1.0, 2.0), (0.5, 1.0, 2.0), False), ((1.0, 1.0, 1.0), (1.0, 1.0, 1.0), False),
+     ((1.0, 0.89, 2.62), (0.89, 1.0, 2.62), True), ((3.0, 2.0, 1.0), (1.0, 2.0, 3.0), True)],
+)
+def test_crossed_quantiles_are_sorted_and_reported(raw, expected, crossed):
+    forecast, flag = _order_quantiles(*raw)
+    assert tuple(forecast[k] for k in ("p10", "p50", "p90")) == expected
+    assert flag is crossed
+
+
+def test_a_real_crossing_is_repaired(models, flight_counts, weather, peak_observations):
+    """Denver, 28 Dec 2026, 13:38 local: the models gave p10 1.00 above p50 0.89."""
+    now = datetime(2026, 12, 28, 20, 38, tzinfo=UTC)
+    den = compute_scores(models, flight_counts, weather, peak_observations, now=now)["DEN"]
+    assert den["forecast_quantiles_crossed"] is True
+    f = den["forecast_next_hour"]
+    assert f["p10"] < f["p50"] < f["p90"]
 
 
 def test_untrained_airports_fall_back_to_history(models, flight_counts, weather, peak_observations):
