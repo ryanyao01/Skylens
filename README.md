@@ -2,16 +2,21 @@
 
 [![CI](https://github.com/ryanyao01/Skylens/actions/workflows/ci.yml/badge.svg)](https://github.com/ryanyao01/Skylens/actions/workflows/ci.yml)
 
-Real-time airport congestion scoring and delay-cascade forecasting for 58 airports
+Real-time airport congestion scoring and congestion-spread simulation for 58 airports
 worldwide — with a warehouse that records every run, data-quality checks on every
 refresh, and a backtest built to measure whether the cascade model predicts anything
 (no reliable result yet).
 
 SkyLens answers two questions: **how busy is this airport right now, relative to
-what it can handle**, and **if it is overloaded, which airports get hit next**.
+what it can handle**, and **if it is overloaded, which connected airports
+could feel it next**.
 
 > Your flight can be delayed under clear skies, because of trouble somewhere your
 > plane was hours earlier.
+
+That idea inspired the project, but SkyLens does not measure or predict delays. It
+scores congestion from live aircraft counts and simulates how it could spread along
+flight routes.
 
 
 ## Origin and team
@@ -219,7 +224,7 @@ Interactive docs at `/docs`.
 | `GET /` | The dashboard |
 | `GET /airports/scores` | Every airport's live score, forecast, weather and coordinates |
 | `GET /airports/{icao}/score` | One airport (case-insensitive) |
-| `GET /forecast/cascade` · `/{icao}` | Current delay cascades |
+| `GET /forecast/cascade` · `/{icao}` | Current congestion-spread simulations |
 | `GET /health` | Cache state, last refresh, data-quality verdict, warehouse status |
 | `GET /quality` | Every check's latest result and historical pass rate |
 | `GET /pipeline/runs` · `/pipeline/daily` | Ingestion history and daily health |
@@ -264,7 +269,7 @@ src/skylens/
   pipeline/opensky.py          Global OpenSky request, box counts, peak state
   pipeline/weather.py          Batched Open-Meteo request
   pipeline/scorer.py           Score formula + quantile demand forecast
-  pipeline/cascade.py          Delay propagation simulation
+  pipeline/cascade.py          Congestion-spread simulation
   warehouse.py                 DuckDB persistence and SQL model builds
   quality.py                   The ten data-quality checks
   sql/                         staging -> intermediate -> marts

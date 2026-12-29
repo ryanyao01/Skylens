@@ -1,4 +1,4 @@
-"""Delay-cascade simulation over the learned route propagation graph."""
+"""Congestion-spread simulation over the route-frequency graph (no delay data used)."""
 
 from __future__ import annotations
 

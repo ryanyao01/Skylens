@@ -25,8 +25,8 @@ reading the map, worth a look when you have time.
 
 But in the model, **a high score means high congestion**. The score is
 `live_aircraft / (peak_capacity × weather_penalty) × 100`, and the cascade
-simulation treats anything `>= 65` as a stressed airport that propagates delays
-downstream.
+simulation treats anything `>= 65` as a stressed airport whose congestion could
+spread downstream.
 
 So right now the map paints the *most congested* airports green and the
 *quietest* ones red. On the last data snapshot, the green markers were DFW, OAK,

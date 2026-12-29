@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "skylens"
 version = "0.1.0"
-description = "Live airport congestion scoring and delay-cascade forecasting"
+description = "Live airport congestion scoring and congestion-spread simulation"
 readme = "README.md"
 requires-python = ">=3.11"
 

@@ -1,4 +1,4 @@
-"""Delay-cascade simulation."""
+"""Congestion-spread simulation."""
 
 from __future__ import annotations
 
