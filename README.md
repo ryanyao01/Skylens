@@ -5,7 +5,7 @@
 Real-time airport congestion scoring and delay-cascade forecasting for 58 airports
 worldwide — with a warehouse that records every run, data-quality checks on every
 refresh, and a backtest built to measure whether the cascade model predicts anything
-(no real-data result yet).
+(no reliable result yet).
 
 SkyLens answers two questions: **how busy is this airport right now, relative to
 what it can handle**, and **if it is overloaded, which airports get hit next**.
@@ -131,8 +131,7 @@ port to dbt directly. Runs are written atomically — all tables or none.
 takes every run where the cascade fired and uses a DuckDB `ASOF JOIN` to find
 each airport's score 1–6 hours later. Airports the cascade **named** are compared
 against airports it **did not name** over the *same* windows — the null model in
-which nothing propagates. That cancels out effects that move every airport at
-once, like the morning ramp-up.
+which nothing propagates.
 
 [`mart_cascade_backtest`](src/skylens/sql/marts/mart_cascade_backtest.sql) reports
 the lift (mean change, named minus control) and a Welch t statistic per horizon.
@@ -140,9 +139,17 @@ the lift (mean change, named minus control) and a Welch t statistic per horizon.
 matured. Tests seed synthetic data with a known effect and confirm the method
 detects it — and reports nothing when there is nothing.
 
-**Known weakness:** named airports are graph neighbours of busy hubs, not a random
-sample. A stronger null would compare each airport against its own typical change
-at the same local hour.
+**Known flaw: this is not a fair test yet.** The route graph holds only US airports,
+so every airport the cascade names is in the US, while the comparison airports are
+in Canada, Europe, Asia and Australia. They are at different times of day, so
+normal daily traffic patterns can create or hide a difference. On the first day of
+live data the raw verdict was "contradicted" at 2 and 3 hours, but that mixes US
+evenings with Asian mornings. Runs 15 minutes apart also overlap, which makes the t
+statistics look stronger than they are.
+
+The API and dashboard keep the raw numbers and flag them as unfair. The planned fix
+is to compare each airport against its own typical change at the same local hour,
+which needs at least two weeks of data.
 
 ---
 
@@ -305,7 +312,8 @@ python -m skylens.pipeline.generate_airport_profile
   pinned at an upstream floor of 2.00 arrivals/slot, so their calibrated peaks
   cluster.
 - **The backtest needs time.** Predictions mature 1–6 hours after they are made;
-  a verdict needs at least a few days of continuous collection.
+  a fair verdict also needs the redesign described above and at least two weeks of
+  data.
 - **Single instance.** The live cache is process memory and DuckDB allows one
   writer. Scaling out would mean Postgres.
 - **No auth or rate limiting.** Intended for a trusted network.

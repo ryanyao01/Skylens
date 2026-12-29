@@ -7,8 +7,9 @@
 --   control    airports it did not name at any horizon, and that were not
 --              themselves triggers -- the null model in which nothing spreads
 --
--- Comparing the two cohorts over the *same* time windows cancels out effects
--- that move every airport at once, like the morning ramp-up.
+-- Both cohorts are measured over the *same* time windows, but that does NOT
+-- cancel daily patterns: the route graph holds only US airports, so the controls
+-- are airports abroad, at a different local time of day. See the README.
 --
 -- Outcomes are matched with an ASOF join: the first observation at or after
 -- the target time, accepted only if it lands within 30 minutes of it.

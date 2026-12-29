@@ -8,9 +8,10 @@
 --   welch_t   Welch two-sample t statistic for that difference. |t| above
 --             about 2 suggests it is unlikely to be noise.
 --
--- Known weakness of this design: named airports are graph neighbours of busy
--- hubs, so they are not a random sample. A stronger null would compare each
--- airport against its own typical change at the same local hour.
+-- Known flaw of this design: named airports are all in the US and controls are
+-- all abroad, so time of day differs between the cohorts and the lift is not
+-- evidence either way. The fix is to compare each airport against its own typical
+-- change at the same local hour. Overlapping 15-minute runs also inflate welch_t.
 CREATE OR REPLACE VIEW mart_cascade_backtest AS
 WITH stats AS (
     SELECT

@@ -329,6 +329,18 @@ def score_history(icao: str, hours: int = Query(24, ge=1, le=24 * 30)):
     )
 
 
+# The route graph holds only US airports, so the control group is made up of the
+# tracked airports outside it. Set BACKTEST_IS_FAIR to True only once the backtest
+# compares each airport with its own usual change at the same local hour.
+BACKTEST_IS_FAIR = False
+BACKTEST_CAVEAT = (
+    "The airports the cascade names are all in the US, while the comparison airports are "
+    "in Canada, Europe, Asia and Australia. They are at different times of day, so normal "
+    "daily traffic patterns can create or hide a difference. Do not read this result as "
+    "evidence for or against the cascade."
+)
+
+
 @app.get("/analytics/cascade-backtest")
 def cascade_backtest():
     rows = _require_warehouse().query("SELECT * FROM mart_cascade_backtest")
@@ -356,11 +368,13 @@ def cascade_backtest():
     return {
         "verdict": verdict,
         "summary": summary,
+        "fair_comparison": BACKTEST_IS_FAIR,
+        "caveat": None if BACKTEST_IS_FAIR else BACKTEST_CAVEAT,
         "matured_predictions": matured,
         "by_horizon": rows,
         "method": (
             "For every run where the cascade fired, compare the score change of airports it "
             "named against airports it did not name over the same window. Positive lift with "
-            "|Welch t| >= 2 counts as evidence."
+            "|Welch t| >= 2 would count as evidence in a fair test."
         ),
     }

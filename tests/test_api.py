@@ -151,6 +151,25 @@ def test_backtest_withholds_a_verdict_without_enough_data(client):
     assert body["matured_predictions"] == 0
 
 
+def test_backtest_result_carries_the_fairness_warning(client):
+    body = client.get("/analytics/cascade-backtest").json()
+    assert body["fair_comparison"] is False
+    assert "different times of day" in body["caveat"]
+
+
+def test_backtest_controls_cannot_come_from_the_route_graph():
+    """The reason for the warning: every airport outside the graph is outside the US."""
+    from skylens.airports import AIRPORTS
+    from skylens.pipeline.cascade import load_propagation
+
+    graph = load_propagation()
+    in_graph = set(graph) | {d for downstream in graph.values() for d in downstream}
+    assert set(AIRPORTS) - in_graph == {
+        "AMS", "CDG", "DXB", "FRA", "HND", "ICN", "KIX", "LHR", "NRT", "PVG", "SIN",
+        "SYD", "YOW", "YVR", "YYZ",
+    }
+
+
 def test_analytics_return_503_when_the_warehouse_is_disabled(client, monkeypatch):
     monkeypatch.setattr(main, "get_warehouse", lambda: None)
     assert client.get("/quality").status_code == 503

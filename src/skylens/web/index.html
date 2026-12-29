@@ -376,11 +376,15 @@
   async function loadBacktest() {
     try {
       const b = await getJSON("/analytics/cascade-backtest");
-      const cls = { supported: "pass", contradicted: "fail", no_evidence_yet: "warn", insufficient_data: "idle" }[b.verdict] || "idle";
+      const unfair = b.fair_comparison === false && b.verdict !== "insufficient_data";
+      const cls = unfair ? "warn"
+        : { supported: "pass", contradicted: "fail", no_evidence_yet: "warn", insufficient_data: "idle" }[b.verdict] || "idle";
+      const label = unfair ? "Not a fair test yet" : b.verdict.replaceAll("_", " ");
       const rows = b.by_horizon.filter((r) => r.n_predicted);
       $("backtest").innerHTML = `
-        <p><span class="verdict ${cls}">${esc(b.verdict.replaceAll("_", " "))}</span></p>
-        <p class="muted">${esc(b.summary)}</p>
+        <p><span class="verdict ${cls}">${esc(label)}</span></p>
+        ${unfair ? `<p class="muted">${esc(b.caveat)}</p>` : ""}
+        <p class="muted">${unfair ? "Raw result: " : ""}${esc(b.summary)}</p>
         ${rows.length ? `<div class="tablewrap"><table>
           <thead><tr><th>Horizon</th><th>Named n</th><th>Control n</th><th>Lift</th><th>Welch t</th></tr></thead>
           <tbody>${rows.map((r) => `<tr><td class="n">${r.horizon_h} h</td><td class="n">${r.n_predicted}</td>
