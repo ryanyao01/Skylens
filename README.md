@@ -84,17 +84,33 @@ Three XGBoost quantile regressors (q10/q50/q90) predict **arrivals per 15-minute
 slot** from `(local hour, quarter-hour, day of week, month, weekend, historical
 slot mean, airport)`, trained on 43 US airports.
 
-| model | MAE (arrivals per 15-min slot) |
-|---|---|
-| baseline (historical slot mean) | 0.4670 |
-| XGBoost, no airport encoding | 0.4598 |
-| XGBoost, with airport encoding | **0.4581** |
+Trained on 2019 and 2022, tested on 238,782 slots from 2023:
 
-A **1.9% improvement over the naive baseline** — real but modest. These figures are
-for a standard XGBoost regressor trained on 2019 and 2022 and tested on 2023; the
-live quantile models use the same features and split. Where the model
-earns its place is what an average cannot do: a 10th–90th percentile uncertainty
-band, and interactions between hour, day and airport.
+| method | MAE (arrivals per 15-min slot) |
+|---|---|
+| historical slot mean | 0.4670 |
+| XGBoost mean regressor, no airport encoding | 0.4598 |
+| XGBoost mean regressor, with airport encoding | 0.4581 |
+| always predicting 1 | 0.3703 |
+| historical slot median | 0.3532 |
+| XGBoost q50 (the live median model) | **0.3516** |
+
+The mean regressor beats the historical mean by 1.9%, but that baseline is too
+easy: 74% of test slots hold exactly one arrival, so always predicting 1 beats both.
+Against the toughest baseline, the historical median, the live model is only **0.4%
+better**. MAE also favours medians over means, so compare like with like.
+
+**Range coverage: aimed for 80%, got 93.5%.** That is how often the 2023 value fell
+between q10 and q90. It does not show that the model is too cautious. Arrivals are
+whole numbers and q10 is always 1, the smallest value in the data, so nothing can fall
+below the range. Exactly 1 covers 73.9% of slots and 1 to 2 covers 92.6%, so a fixed
+range cannot land near 80%. In practice the band works as an upper limit: 6.5% of
+slots exceeded q90, against a target of 10%.
+
+**What limits it is the data.** The flights are a sample, so many slots look quieter
+than they were, and slots with no sampled arrivals are missing. Filling those with
+zeros would likely teach the model false zeros, because an empty slot may have had real
+flights that were not sampled. A real improvement needs the complete US flight records.
 
 **Where it reaches the product:**
 
