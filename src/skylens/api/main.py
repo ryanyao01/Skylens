@@ -341,29 +341,38 @@ BACKTEST_CAVEAT = (
 )
 
 
+def _backtest_verdict(rows: list[dict]) -> tuple[str, str]:
+    """Verdict and summary, using only horizons with enough data in both groups."""
+    usable = [
+        r for r in rows
+        if min(r["n_predicted"] or 0, r["n_control"] or 0) >= MIN_MATURED_PREDICTIONS
+    ]
+    if not usable:
+        return "insufficient_data", (
+            f"No horizon has {MIN_MATURED_PREDICTIONS} matured predictions and "
+            f"{MIN_MATURED_PREDICTIONS} controls yet. A prediction matures 1-6 hours after "
+            "the cascade fires."
+        )
+
+    up = [r["horizon_h"] for r in usable if (r["welch_t"] or 0) >= 2]
+    down = [r["horizon_h"] for r in usable if (r["welch_t"] or 0) <= -2]
+    if up and down:
+        return "no_evidence_yet", (
+            f"Horizons disagree: named airports rose more than controls at {up} h "
+            f"but less at {down} h."
+        )
+    if up:
+        return "supported", f"Named airports rose more than controls at horizon(s) {up} h."
+    if down:
+        return "contradicted", f"Named airports rose LESS than controls at horizon(s) {down} h."
+    return "no_evidence_yet", "No horizon shows a difference distinguishable from noise (|t| < 2)."
+
+
 @app.get("/analytics/cascade-backtest")
 def cascade_backtest():
     rows = _require_warehouse().query("SELECT * FROM mart_cascade_backtest")
     matured = sum(r["n_predicted"] or 0 for r in rows)
-
-    if matured < MIN_MATURED_PREDICTIONS:
-        verdict = "insufficient_data"
-        summary = (
-            f"{matured} matured predictions so far; at least {MIN_MATURED_PREDICTIONS} are "
-            "needed. A prediction matures 1-6 hours after the cascade fires."
-        )
-    else:
-        supported = [r["horizon_h"] for r in rows if (r["welch_t"] or 0) >= 2 and r["lift"] > 0]
-        contradicted = [r["horizon_h"] for r in rows if (r["welch_t"] or 0) <= -2]
-        if supported:
-            verdict = "supported"
-            summary = f"Named airports rose more than controls at horizon(s) {supported} h."
-        elif contradicted:
-            verdict = "contradicted"
-            summary = f"Named airports rose LESS than controls at horizon(s) {contradicted} h."
-        else:
-            verdict = "no_evidence_yet"
-            summary = "No horizon shows a difference distinguishable from noise (|t| < 2)."
+    verdict, summary = _backtest_verdict(rows)
 
     return {
         "verdict": verdict,
@@ -375,6 +384,7 @@ def cascade_backtest():
         "method": (
             "For every run where the cascade fired, compare the score change of airports it "
             "named against airports it did not name over the same window. Positive lift with "
-            "|Welch t| >= 2 would count as evidence in a fair test."
+            "|Welch t| >= 2 would count as evidence in a fair test. Horizons with fewer than "
+            f"{MIN_MATURED_PREDICTIONS} observations in either group are ignored."
         ),
     }

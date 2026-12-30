@@ -170,6 +170,22 @@ def test_backtest_controls_cannot_come_from_the_route_graph():
     }
 
 
+def _horizon(hour, n_predicted, n_control, welch_t):
+    return {"horizon_h": hour, "n_predicted": n_predicted, "n_control": n_control,
+            "welch_t": welch_t}
+
+
+@pytest.mark.parametrize(("rows", "expected"), [
+    ([_horizon(5, 29, 1486, 3.14)], "insufficient_data"),
+    ([_horizon(1, 1500, 29, 3.14)], "insufficient_data"),
+    ([_horizon(1, 30, 30, 2.5), _horizon(5, 3, 1486, -3.0)], "supported"),
+    ([_horizon(1, 3522, 1613, 2.46), _horizon(3, 559, 1536, -5.03)], "no_evidence_yet"),
+    ([_horizon(1, 900, 900, 0.4), _horizon(2, 900, 900, -2.5)], "contradicted"),
+])
+def test_backtest_verdict_ignores_thin_horizons_and_disagreement(rows, expected):
+    assert main._backtest_verdict(rows)[0] == expected
+
+
 def test_analytics_return_503_when_the_warehouse_is_disabled(client, monkeypatch):
     monkeypatch.setattr(main, "get_warehouse", lambda: None)
     assert client.get("/quality").status_code == 503

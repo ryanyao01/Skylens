@@ -222,7 +222,7 @@ def fetch_global_states() -> tuple[list | None, dict]:
     Why one global call instead of one per airport: OpenSky meters usage in
     credits, 4,000 a day. A bounding-box query costs 1 credit, so 58 airports
     every 15 minutes is 5,568 credits a day -- the quota ran out after about 17
-    hours and every airport silently went to zero until midnight UTC. A
+    hours and every airport silently went to zero until the quota reset. A
     worldwide query costs 4 credits and returns the same aircraft; the boxes are
     applied locally. 384 credits a day, and ~2 seconds instead of ~80.
 

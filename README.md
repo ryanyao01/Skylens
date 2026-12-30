@@ -156,16 +156,17 @@ which nothing propagates.
 
 [`mart_cascade_backtest`](src/skylens/sql/marts/mart_cascade_backtest.sql) reports
 the lift (mean change, named minus control) and a Welch t statistic per horizon.
-`GET /analytics/cascade-backtest` withholds a verdict until 30 predictions have
-matured. Tests seed synthetic data with a known effect and confirm the method
+`GET /analytics/cascade-backtest` ignores any horizon with fewer than 30 observations
+in either group, and gives no verdict if the remaining horizons disagree. Tests seed synthetic data with a known effect and confirm the method
 detects it — and reports nothing when there is nothing.
 
 **Known flaw: this is not a fair test yet.** The route graph holds only US airports,
 so every airport the cascade names is in the US, while the comparison airports are
 in Canada, Europe, Asia and Australia. They are at different times of day, so
 normal daily traffic patterns can create or hide a difference. On the first day of
-live data the raw verdict was "contradicted" at 2 and 3 hours, but that mixes US
-evenings with Asian mornings. Runs 15 minutes apart also overlap, which makes the t
+live data the raw verdict was "contradicted". Two days later it was "supported", with
+one hour up, two hours down, and one of the "supporting" hours resting on 3
+observations. That instability is why hours are now filtered and compared. Runs 15 minutes apart also overlap, which makes the t
 statistics look stronger than they are.
 
 The API and dashboard keep the raw numbers and flag them as unfair. The planned fix
@@ -200,7 +201,8 @@ rather than an all-zero map, and `/health` reports the degradation.
 OpenSky allows 4,000 credits a day. The original design made one bounding-box
 query per airport — 58 × 96 refreshes = 5,568 credits — so a continuously running
 deployment exhausted its quota after about 17 hours and every airport silently
-went to zero until midnight UTC. A single worldwide query costs 4 credits and
+went to zero until the quota reset (seen around 16:00 UTC on two days running, not
+at midnight). A single worldwide query costs 4 credits and
 returns the same aircraft; the boxes are applied locally. **384 credits a day**,
 and ~2 seconds instead of ~80.
 
@@ -292,7 +294,7 @@ src/skylens/
   web/index.html               The dashboard
 models/                        xgb_q10/q50/q90, label encoder, propagation graph
 notebooks/                     EDA, feature engineering, training, cascade graph
-tests/                         141 tests, no network access
+tests/                         155 tests, no network access
 ```
 
 ---
@@ -300,7 +302,7 @@ tests/                         141 tests, no network access
 ## Development
 
 ```bash
-pytest                       # 141 tests, ~85% coverage
+pytest                       # 155 tests, ~85% coverage
 ruff check src scripts tests # lint
 ```
 
